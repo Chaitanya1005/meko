@@ -141,9 +141,11 @@ type Agent struct {
 	// under Applications (inside a macOS app).
 	folders, apps []string
 	// read returns the user-level meko server (nil with none or turned off) and notes on others that
-	// win over it (Claude Code's folders). rawURL is that entry's url whether it's turned off or not,
-	// "" with none at all: turned off is still something to disconnect, unlike having none.
-	read func(t Target) (s *server, rawURL string, notes []string, err error)
+	// win over it (Claude Code's folders). rawURL is that entry's url, whether it's turned off or has
+	// no url of its own (a stdio entry): nil only when there's no meko entry there at all, which is
+	// the one case Disconnect has nothing to do. A turned-off or stdio entry is still something to
+	// disconnect or to note as elsewhere, unlike having none.
+	read func(t Target) (s *server, rawURL *string, notes []string, err error)
 	// connect points its meko server at the target, run with the command found; notes are what the
 	// user should know.
 	connect func(ctx context.Context, cmd string, t Target) ([]string, error)
@@ -423,7 +425,7 @@ func (m *Manager) Connect(ctx context.Context, name string) (Result, error) {
 // connectTo connects the agent and says which server elsewhere it replaced. Its error never holds
 // the target's token.
 func (a Agent) connectTo(ctx context.Context, cmd string, t Target) ([]string, error) {
-	old, _, _, _ := a.read(t) // unreadable: connect says what's wrong
+	old, _, _, _ := a.read(t) // unreadable: connect says what's wrong, old is the *server return
 	notes, err := a.connect(ctx, cmd, t)
 	if err != nil {
 		return nil, errors.New(t.blank(err.Error()))
@@ -460,11 +462,11 @@ func (m *Manager) Disconnect(ctx context.Context, name string) (Result, error) {
 	switch {
 	case err != nil:
 		return Result{}, failed(err)
-	case rawURL == "":
+	case rawURL == nil:
 		return Result{Agent: a.row(cmd, t), Notes: []string{}}, nil
-	case !t.ours(rawURL):
+	case !t.ours(*rawURL):
 		return Result{Agent: a.row(cmd, t),
-			Notes: []string{a.Title + "'s meko server points at " + shownURL(rawURL) + ", not Meko: left as it is"}}, nil
+			Notes: []string{a.Title + "'s meko server points at " + shownURL(*rawURL) + ", not Meko: left as it is"}}, nil
 	}
 	notes, err := a.disconnect(ctx, cmd, t)
 	if err != nil {
