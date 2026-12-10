@@ -826,7 +826,7 @@ http_headers = { Authorization = "Bearer ` + token + `" }
 		t.Errorf("config.toml after disconnect:\n%s\nwant:\n%s", got, w)
 	}
 	var cfg codexServers
-	if _, err := toml.Decode(read(t, path), &cfg); err != nil || codexHas(cfg) {
+	if _, err = toml.Decode(read(t, path), &cfg); err != nil || codexHas(cfg) {
 		t.Errorf("%v %+v", err, cfg)
 	}
 
@@ -838,7 +838,7 @@ http_headers = { Authorization = "Bearer ` + token + `" }
 		t.Fatalf("disconnect a turned-off codex: %+v %v", r, err)
 	}
 	var off codexServers
-	if _, err := toml.Decode(read(t, path), &off); err != nil || codexHas(off) {
+	if _, err = toml.Decode(read(t, path), &off); err != nil || codexHas(off) {
 		t.Errorf("meko wasn't taken out: %v %+v", err, off)
 	}
 	if _, ok := off.MCPServers["git"]; !ok {
@@ -947,7 +947,7 @@ func TestDisconnect(t *testing.T) {
 		t.Errorf("opencode ran: %s", got)
 	}
 	write(t, path, `{"mcp": {"servers": {"meko": {"url": "`+otherURL+`"}}}}`)
-	if r, err := manager(local).Disconnect(context.Background(), "opencode"); err != nil || r.Changed ||
+	if r, err = manager(local).Disconnect(context.Background(), "opencode"); err != nil || r.Changed ||
 		read(t, path) != `{"mcp": {"servers": {"meko": {"url": "`+otherURL+`"}}}}` {
 		t.Errorf("disconnect an elsewhere opencode: %+v %v", r, err)
 	}
